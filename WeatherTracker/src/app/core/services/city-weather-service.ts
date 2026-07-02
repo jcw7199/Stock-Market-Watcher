@@ -39,8 +39,9 @@ export class CityWeatherService{
         var archiveUrl = `https://archive-api.open-meteo.com/v1/archive?latitude=${city.cityLatitude}&longitude=${city.cityLongitude}&hourly=${mode}&timezone=auto&start_date=${date}&end_date=${date}&temperature_unit=${units.temperature}&wind_speed_unit=${units.windSpeed}&precipitation_unit=${units.precipitation}`;
         var data: Observable<Object>;
         
-        const currentDate = new Date().toISOString().split('T')[0]; // "YYYY-MM-DD"
-        
+        var currentDate: any = new Date(); // "YYYY-MM-DD"
+        currentDate.setHours(0);
+        currentDate = currentDate.toISOString().split('T')[0];
           
         console.log("Archive url?  ", date < currentDate, " Selected: ", date, " Current: ", currentDate)
         if (date < currentDate)
@@ -68,10 +69,12 @@ export class CityWeatherService{
 }
 
 export class MyCity {
-   public cityID: number = -1;
+   public cityID: string = "";
    public cityName: string = "";
    public cityCountry: string = "";
    public cityLatitude: number = -1;
    public cityLongitude: number = -1;
    public cityStr: string = "";
+
+   
 }

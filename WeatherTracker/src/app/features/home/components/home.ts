@@ -1,4 +1,4 @@
-import { Component, inject, ChangeDetectorRef} from '@angular/core';
+import { Component, inject, ChangeDetectorRef, input, output} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CityWeatherService } from '../../../core/services/city-weather-service';
 import { JsonPipe } from '@angular/common';
@@ -6,6 +6,7 @@ import { Subject } from 'rxjs';
 import { ViewChild, ElementRef } from '@angular/core';
 import { RouterModule, RouterLink} from '@angular/router';
 import { MyCity } from '../../../core/services/city-weather-service';
+import {v4 as uuidv4} from 'uuid';
 
 @Component({
    selector: 'app-home',
@@ -20,6 +21,7 @@ export class Home {
    public cityInput: string = "";
    @ViewChild('pageSizeSelect', { static: false }) pageSizeSelect!: ElementRef;
    @ViewChild('pageNumberInput', { static: false }) pageNumberInput!: ElementRef;
+   @ViewChild('cityListItem', { static: false }) cityListItem!: ElementRef<HTMLInputElement>;
 
    private allCities: MyCity[] = [];
    public cities: MyCity[] = [];
@@ -28,6 +30,9 @@ export class Home {
    private cdr = inject(ChangeDetectorRef);
    private totalPages: number = 1;
 
+   public title = input<string>("Weather Tracker");
+   public hideError = input<string>("true"); 
+   public callback = output<MyCity>(); 
 
    //grab the first 10 results, max number of results from api is 100.
    public searchResultStartIndex = 0;
@@ -35,6 +40,7 @@ export class Home {
    public prevButtonDisabled = true;
    public nextButtonDisabled = true;
    public changePageButtonDisabled = true;
+
    updateSearch(value: string) {
       console.log("searching from: "  + " to " + this.searchResultEndIndex);
       
@@ -66,7 +72,7 @@ export class Home {
                //create object for storing cities found.
                var myCity = new MyCity()
                {  
-                  myCity.cityID = resultNum,
+                  myCity.cityID = uuidv4(),
                   myCity.cityCountry = city["country"],
                   myCity.cityName = city["name"],
                   myCity.cityLatitude = city["latitude"],
@@ -236,6 +242,12 @@ export class Home {
 
          this.updateSearch(this.cityInput);
       }
+   }
+
+   public myCallback(city: MyCity){
+      console.log("Emitting: " , city);
+      this.callback.emit(city);
+      return city;  
    }
 }
 

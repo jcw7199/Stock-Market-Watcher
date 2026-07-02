@@ -1,6 +1,28 @@
-<div id="city-body">  
-    <h3 id="city-heading"> {{cityName}}</h3>
-    <h1>{{cityObj?.cityCountry}}</h1>
+<div id="city-body">
+    <h3> Weather Tracker </h3> 
+    @if (cities.length > 1)
+    {
+        
+        @for (city of cities; track city.cityStr)
+        {
+
+            @if (city.cityID != cities[cities.length - 1].cityID)
+            {
+                <h1 id="cities-heading" (dblclick)="removeCity(city)">{{city.cityName}}, {{city.cityCountry}} | </h1>
+            }
+            @else
+            {
+                <h1 id="cities-heading" (dblclick)="removeCity(city)">{{city.cityName}}, {{city.cityCountry}} </h1>
+            }
+        }
+        
+    }
+    @else
+    {
+        <h1 id="city-heading"> {{currentCity?.cityName}}</h1>
+        <h1>{{currentCity?.cityCountry}}</h1>
+    } 
+    
     <h5> View Temperature Trends.</h5>
     
     <label>Weather Variable: </label>
@@ -40,18 +62,32 @@
     
     
 </div>
-<div>
-    <br>
-    <br>
-    <tr>
+<br>
+<div align="center">
     <button (click)="getHourlyWeather()" [disabled]="!isChartLoading" >View Hourly {{weatherModeSelect.options[weatherModeSelect.selectedIndex].text}} for {{startDatePicker.value}}</button>
-    </tr>
-    <br>
-    <tr>
-    <button (click)="getAverageWeatherPerDay()" [disabled]="!isChartLoading">View {{weatherModeSelect.options[weatherModeSelect.selectedIndex].text}} For Date Range </button>
-    </tr>
-</div>
 
+    <button (click)="getAverageWeatherPerDay()" [disabled]="!isChartLoading">View {{weatherModeSelect.options[weatherModeSelect.selectedIndex].text}} For Date Range </button>
+    
+    <button (click)="showDialog(changeCityDialog)" [disabled]="!isChartLoading"> Change City </button>
+
+    <button (click)="showDialog(addCityDialog)" [disabled]="!isChartLoading"> Add City </button>
+
+</div>
+<dialog #changeCityDialog>
+    <div style="text-align: right;">
+        <button style="background: none; border: none;" (click)="closeDialog(changeCityDialog)"> X </button>
+    </div>
+
+    <app-home title="Change City" (callback)="changeCity($event, changeCityDialog)"></app-home>
+</dialog>
+
+<dialog #addCityDialog>
+    <div style="text-align: right;">
+        <button style="background: none; border: none;" (click)="closeDialog(addCityDialog)"> X </button>
+    </div>
+
+    <app-home title="Add City" (callback)="addCity($event, addCityDialog)" hideError="{{hideError}}"></app-home>
+</dialog>
 <div id="city-canvas">
     <canvas #myChart></canvas>
 </div>

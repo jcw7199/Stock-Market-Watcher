@@ -1,4 +1,4 @@
-import { Component, ElementRef, ViewChild, AfterViewInit, Injectable, EnvironmentInjector, inject, runInInjectionContext } from '@angular/core';
+import { Component, ElementRef, ViewChild, AfterViewInit, Injectable, EnvironmentInjector, inject, runInInjectionContext, viewChild } from '@angular/core';
 import { Chart, ChartConfiguration, ChartData, registerables } from 'chart.js';
 import { CityWeatherService } from '../../../core/services/city-weather-service';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -8,12 +8,16 @@ import { ValidationErrors } from '@angular/forms';
 import { AbstractControl, FormControl, FormsModule, ValidatorFn } from '@angular/forms';
 import { RegularExpressionLiteral } from '@angular/compiler';
 import { map } from 'rxjs';
+import { Home } from '../../home/components/home';
+import { EventManager } from '@angular/platform-browser';
+import Swal from 'sweetalert2';
+
 Chart.register(...registerables)
 @Component({
   selector: 'app-city',
   templateUrl: './city.html',
   styleUrl: './city.css',
-  imports: [FormsModule]
+  imports: [FormsModule, Home]
 })
 
 
@@ -26,13 +30,18 @@ export class City implements AfterViewInit {
   @ViewChild('endDatePicker', { static: false }) endDatePicker!: ElementRef;
   @ViewChild('endDatePicker', { static: false }) endDatePickerValidator!: ElementRef<HTMLInputElement>;
   @ViewChild('weatherModeSelect', { static: false }) weatherModeSelect!: ElementRef;
+  @ViewChild('changeCityDialog', { static: false }) changeCityDialog!: ElementRef;
+  @ViewChild('', {static: false}) cityValidator!: ElementRef;
+
   private service = inject(CityWeatherService);
   private activatedRoute = inject(ActivatedRoute);
-  private router = inject(Router);
-  public cityName: string | null = "";
-  public cityObj!: MyCity;
 
-  public defaultDate = (new Date()).toISOString().split('T')[0];
+  public cityName: string | null = "";
+  public currentCity!: MyCity;
+  public cities: MyCity[] = [];
+
+  public defaultDate = "";
+  public hideError = "true";
   private weatherMode: string = "temperature_2m";
   private currentWeatherMode: string = this.weatherMode;
 
@@ -107,23 +116,31 @@ export class City implements AfterViewInit {
   }
 
   ngOnInit(){
-    console.log(this.cityObj)
+    console.log(this.currentCity)
     this.cityName = this.activatedRoute.snapshot.paramMap.get('name');
     this.activatedRoute.queryParams.subscribe((params) => {
     })
     
-
-    this.cityObj = history.state?.['city'];
+    if(this.cities.length == 0)
+    {
+      this.currentCity = history.state?.['city'];
+      this.cities.push(this.currentCity);
+    }
     this.changeUnits();
-  
-
-    console.log("City: ", this.cityObj);
+    
+    var date = new Date();
+    date.setHours(0);
+    this.defaultDate = date.toISOString().split('T')[0];
+    console.log("City: ", this.currentCity);
   
   }
 
   ngAfterViewInit(){
     console.log("After View INIT", this.defaultDate)
+    this.startDatePicker.nativeElement.value = this.defaultDate;
+    this.cdr.detectChanges();
     this.getHourlyWeather();
+    
   }
 
 
@@ -365,6 +382,8 @@ export class City implements AfterViewInit {
     
   }
 
+  
+
   async changeWeatherMode(){
     this.weatherMode = this.weatherModeSelect.nativeElement.value;
 
@@ -405,7 +424,7 @@ export class City implements AfterViewInit {
   async getHourlyWeather(){
 
     console.log("START: ", this.startDatePicker.nativeElement.value)
-    var weatherData = this.service.getHourlyWeather(this.cityObj, 
+    var weatherData = this.service.getHourlyWeather(this.currentCity, 
                                                     this.startDatePicker.nativeElement.value, 
                                                     this.weatherMode, this.currentUnits);
     
@@ -488,7 +507,7 @@ export class City implements AfterViewInit {
         {
           this.chart?.data.labels?.push(start.toISOString().split('T')[0])
           await new Promise(r => setTimeout(r, 500));   
-          var tempData = this.service.getHourlyWeather(this.cityObj, start.toISOString().split('T')[0], 
+          var tempData = this.service.getHourlyWeather(this.currentCity, start.toISOString().split('T')[0], 
                                                        this.weatherMode, this.currentUnits);
           
           (await tempData).subscribe((temp: any) =>{
@@ -535,5 +554,89 @@ export class City implements AfterViewInit {
       }
     }
 
+  }
+
+  async showDialog(dialog: any){
+    console.log("show: ", dialog)
+    dialog.showModal();
+  }
+
+  async closeDialog(dialog: any){
+    console.log("close dialog")
+    dialog.close();
+    this.ngOnInit();
+    this.ngAfterViewInit();
+    console.log(this.cityName)
+
+    this.cdr.detectChanges();
+  }
+
+  async checkCity(city: MyCity)
+  {
+    var cityFound: boolean = false;
+    this.cities.forEach((element: MyCity) => {
+      console.log("CHEVKING", element, " vs ", city)
+      if (element.cityStr == city.cityStr)
+      {
+        cityFound = true;        
+      }
+    }); 
+    
+    return cityFound;
+  }
+
+  async changeCity(city: MyCity, dialog: any)
+  {
+    this.currentCity = city;
+    this.cities = [];
+    this.cities.push(this.currentCity);
+    await this.closeDialog(dialog);
+
+    console.log("Change city: ", this.currentCity)
+  }
+  async addCity(city: MyCity, dialog: any)
+  {    
+    console.log("ADD CITY: ", city)
+    
+    var cityFound: boolean = false;
+    
+    if (city)
+    {
+      cityFound = await this.checkCity(city)
+      if (cityFound == false)
+      {
+        console.log("Check", );
+        this.cities.push(city);
+        console.log(this.cities)
+        this.closeDialog(dialog);
+        this.currentCity = city;
+
+      }
+      else
+      {
+        dialog.close();
+        Swal.fire({
+          title: "Error!",
+          text: "This city has already been added!",
+          icon: "error"
+        },).then((result) => {
+          dialog.showModal()
+        })
+        console.log("Dupe city");
+      }
+    }  
+  }
+  async removeCity(cityToRemove: MyCity)
+  {
+    for (var i = 0; i < this.cities.length; i++)
+    {
+      if (this.cities[i].cityID == cityToRemove.cityID)
+      {
+        this.cities.splice(i, 1);
+        this.currentCity = this.cities[0];
+      }
+    }
+
+    this.cdr.detectChanges();
   }
 }
