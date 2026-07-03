@@ -1,7 +1,7 @@
 
 <title>Weather Tracker</title>
 <div id="home-body">  
-    <h3 id="home-heading">{{ title() }}</h3>
+    <h3 id="home-heading" [style.font-size.em]="titleSize()">{{ title() }}</h3>
     <h5 id="city-display"> {{ cityInput }}</h5>
     <div id="city-search-form">
     <label>Search for a city to begin: </label> 
@@ -17,7 +17,7 @@
         {
             
             <br>
-            <li #cityListItem><a (click)="myCallback(city)" [routerLink]="['/city', city.cityName]" [state]="{ city: city }"> {{city.cityStr}}</a></li>
+            <li #cityListItem><a (click)="myCallback(city)" [routerLink]="['/city-weather']" [state]="{ city: city }"> {{city.cityStr}}</a></li>
         } 
         </ol>
         <router-outlet />

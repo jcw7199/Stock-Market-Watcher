@@ -75,6 +75,6 @@ export class MyCity {
    public cityLatitude: number = -1;
    public cityLongitude: number = -1;
    public cityStr: string = "";
-
+   public backgroundColor: string = "";
    
 }

@@ -9,7 +9,7 @@ export const routes: Routes = [
         component: Home,
     },
     {
-        path: 'city/:name',
+        path: 'city-weather',
         component: City,
     },
 ];

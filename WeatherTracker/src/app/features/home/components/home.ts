@@ -31,6 +31,7 @@ export class Home {
    private totalPages: number = 1;
 
    public title = input<string>("Weather Tracker");
+   public titleSize = input<string>("10");
    public hideError = input<string>("true"); 
    public callback = output<MyCity>(); 
 

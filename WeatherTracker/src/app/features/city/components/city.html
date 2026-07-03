@@ -1,9 +1,9 @@
 <div id="city-body">
-    <h3> Weather Tracker </h3> 
+    <h3> <a [routerLink]="['']"> Weather Tracker </a></h3> 
     @if (cities.length > 1)
     {
         
-        @for (city of cities; track city.cityStr)
+        @for (city of cities; track city.cityID)
         {
 
             @if (city.cityID != cities[cities.length - 1].cityID)
@@ -15,6 +15,8 @@
                 <h1 id="cities-heading" (dblclick)="removeCity(city)">{{city.cityName}}, {{city.cityCountry}} </h1>
             }
         }
+
+        <h2 style="text-decoration: underline;"> Double click a city to remove it </h2>
         
     }
     @else
@@ -72,13 +74,15 @@
 
     <button (click)="showDialog(addCityDialog)" [disabled]="!isChartLoading"> Add City </button>
 
+    <button (click)="showDialog(changeColorDialog)" [disabled]="!isChartLoading"> Change Colors </button>
+
 </div>
 <dialog #changeCityDialog>
     <div style="text-align: right;">
         <button style="background: none; border: none;" (click)="closeDialog(changeCityDialog)"> X </button>
     </div>
 
-    <app-home title="Change City" (callback)="changeCity($event, changeCityDialog)"></app-home>
+    <app-home title="Change City" titleSize="5" (callback)="changeCity($event, changeCityDialog)"></app-home>
 </dialog>
 
 <dialog #addCityDialog>
@@ -86,8 +90,22 @@
         <button style="background: none; border: none;" (click)="closeDialog(addCityDialog)"> X </button>
     </div>
 
-    <app-home title="Add City" (callback)="addCity($event, addCityDialog)" hideError="{{hideError}}"></app-home>
+    <app-home title="Add City" titleSize="5" (callback)="addCity($event, addCityDialog)" hideError="{{hideError}}"></app-home>
 </dialog>
+
+<dialog #changeColorDialog>
+    <div style="text-align: right;">
+        <button style="background: none; border: none;" (click)="closeDialog(changeColorDialog)"> X </button>
+    </div>
+    @for (city of cities; track city.cityStr)
+    {
+
+        <h1 style="display: inline;">{{city.cityName}}, {{city.cityCountry}} </h1>
+        <input #colorSelect type="color" [value]="city.backgroundColor" (change)="changeCityColor(city, colorSelect)">
+        <hr>
+    }
+</dialog>
+
 <div id="city-canvas">
     <canvas #myChart></canvas>
 </div>
