@@ -28,7 +28,7 @@
     <h5> View Temperature Trends.</h5>
     
     <label>Weather Variable: </label>
-    <select #weatherModeSelect (change)="changeWeatherMode()" [disabled]="!isChartLoading" (change)="changeUnits()">
+    <select #weatherModeSelect (change)="changeWeatherMode()" [disabled]="isChartLoading" (change)="changeUnits()">
         <option value="temperature_2m">Temperature</option>
         <option value="rain">Rainfall</option>
         <option value="wind_speed_10m">Wind Speed</option>
@@ -36,7 +36,7 @@
     </select>
 
     <label> Unit: </label>
-    <select #unitSelect name="tempUnit" id="temp-unit-select" (change)="convertUnit()" [disabled]="!isChartLoading">
+    <select #unitSelect name="tempUnit" id="temp-unit-select" (change)="convertUnit()" [disabled]="isChartLoading">
             @for (unit of unitsList; track unit.value)
             {
                 <option value="{{unit.value}}"> {{ unit.label }} </option>
@@ -44,9 +44,9 @@
     </select>   
 
     <label> Start Date: </label>
-    <input ngModel #startDatePicker type="date" (click)="(0)" [(ngModel)]="defaultDate" [disabled]="!isChartLoading">
+    <input ngModel #startDatePicker type="date" (click)="(0)" [(ngModel)]="defaultDate" [disabled]="isChartLoading">
     <label> End Date: </label>
-    <input #endDatePicker type="date" (change)="(0)" [disabled]="!isChartLoading">
+    <input #endDatePicker type="date" (change)="(0)" [disabled]="isChartLoading">
     
     
 
@@ -66,15 +66,15 @@
 </div>
 <br>
 <div align="center">
-    <button (click)="getHourlyWeather()" [disabled]="!isChartLoading" >View Hourly {{weatherModeSelect.options[weatherModeSelect.selectedIndex].text}} for {{startDatePicker.value}}</button>
+    <button (click)="getHourlyWeather()" [disabled]="isChartLoading" >View Hourly {{weatherModeSelect.options[weatherModeSelect.selectedIndex].text}} for {{startDatePicker.value}}</button>
 
-    <button (click)="getAverageWeatherPerDay()" [disabled]="!isChartLoading">View {{weatherModeSelect.options[weatherModeSelect.selectedIndex].text}} For Date Range </button>
+    <button (click)="getAverageWeatherPerDay()" [disabled]="isChartLoading">View {{weatherModeSelect.options[weatherModeSelect.selectedIndex].text}} For Date Range </button>
     
-    <button (click)="showDialog(changeCityDialog)" [disabled]="!isChartLoading"> Change City </button>
+    <button (click)="showDialog(changeCityDialog)" [disabled]="isChartLoading"> Change City </button>
 
-    <button (click)="showDialog(addCityDialog)" [disabled]="!isChartLoading"> Add City </button>
+    <button (click)="showDialog(addCityDialog)" [disabled]="isChartLoading"> Add City </button>
 
-    <button (click)="showDialog(changeColorDialog)" [disabled]="!isChartLoading"> Change Colors </button>
+    <button (click)="showDialog(changeColorDialog)" [disabled]="isChartLoading"> Change Colors </button>
 
 </div>
 <dialog #changeCityDialog>

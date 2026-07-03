@@ -57,7 +57,7 @@ export class City implements AfterViewInit {
   private cdr = inject(ChangeDetectorRef);
   public differenceInDays: number = 0;
   public chartLoadPercentage: number = 0;
-  public isChartLoading = true;
+  public isChartLoading = false;
   private chart: Chart | null = null; 
   private chartData!: ChartData;
   private options = {
@@ -146,15 +146,18 @@ export class City implements AfterViewInit {
       this.chart.update('active');
     }
   }
-  async changeCityColor(city: MyCity, color: any)
+  
+  changeCityColor(city: MyCity, color: any)
   {
     //city.backgroundColor = color.value;
-
+    console.log("datasets: ", this.chart?.data.datasets)
     this.chart?.data.datasets.forEach(element => {
       var el: any = element.parsing?.valueOf();
+      console.log(el)
       if(el.id == city.cityID)
       {
         element.backgroundColor = color.value;
+        element.borderColor = color.value;
       }
     });
     this.chart?.update('active')
@@ -451,7 +454,11 @@ export class City implements AfterViewInit {
           label: this.cities[i].cityName, 
           data: data["hourly"][this.weatherMode], 
           backgroundColor: this.cities[i].backgroundColor,
-          
+          borderColor: this.cities[i].backgroundColor,
+          parsing:
+          {
+            id: this.cities[i].cityID
+          }
         })
         
         this.chart.update('active');
@@ -465,6 +472,7 @@ export class City implements AfterViewInit {
               label: `${this.cities[i].cityName}`,
               data: data["hourly"][this.weatherMode],
               backgroundColor: this.cities[i].backgroundColor,
+              borderColor: this.cities[i].backgroundColor,
               parsing:
               {
                 id: this.cities[i].cityID
@@ -491,7 +499,7 @@ export class City implements AfterViewInit {
     var end: Date = new Date(this.endDatePicker.nativeElement.value + "T12:00:00");
     var labels: string[] = [];
 
-
+    this.isChartLoading = true;
     if(this.startDatePicker.nativeElement.value && this.endDatePicker.nativeElement.value)
     {
       if(start.toISOString() <= end.toISOString())
@@ -511,7 +519,6 @@ export class City implements AfterViewInit {
         
         this.options.scales.x.title.text = "Dates";
         this.options.scales.y.title.text = `Average ${this.weatherModeSelect.nativeElement.options[this.weatherModeSelect.nativeElement.selectedIndex].text}`;
-        this.isChartLoading = false;
         if (this.chart)
         {
           this.resetChartData();
@@ -526,7 +533,7 @@ export class City implements AfterViewInit {
         }
 
         this.cities.forEach(city => {
-          this.chart?.data.datasets.push({label: city.cityName, data: [], backgroundColor: city.backgroundColor, parsing: {id: city.cityID}})
+          this.chart?.data.datasets.push({label: city.cityName, data: [], backgroundColor: city.backgroundColor, borderColor: city.backgroundColor, parsing: {id: city.cityID}})
         });
 
         var city_observables: any[] = [];
@@ -559,9 +566,7 @@ export class City implements AfterViewInit {
         }
         this.differenceInDays = 0;
         this.chartLoadPercentage = 0;
-        this.isChartLoading = true;
         this.chart?.update('active');
-        this.cdr.detectChanges();
         this.currentWeatherMode = this.weatherMode;
 
         this.changeUnits();        
@@ -588,6 +593,8 @@ export class City implements AfterViewInit {
         this.endDatePickerValidator.nativeElement.reportValidity();
       }
     }
+    this.isChartLoading = false;
+    this.cdr.detectChanges();
 
   }
 
@@ -674,8 +681,21 @@ export class City implements AfterViewInit {
         this.currentCity = this.cities[0];
       }
     }
-    this.ngOnInit();
-    this.ngAfterViewInit();
+
+    if (this.chart?.data.datasets)
+    {
+      for (var i = 0; i < this.chart?.data.datasets.length; i++)
+      {
+        var el: any = this.chart.data.datasets[i].parsing?.valueOf();
+        if(el.id == cityToRemove.cityID)
+        {
+          this.chart.data.datasets.splice(i, 1);
+          this.chart.update('active');
+          break;
+        }
+      }
+    }
+
     this.cdr.detectChanges();
   }
 }
