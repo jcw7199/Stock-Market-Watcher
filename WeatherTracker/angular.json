@@ -18,15 +18,14 @@
           "options": {
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.app.json",
+            "outputPath": "dist",
             "assets": [
               {
                 "glob": "**/*",
                 "input": "public"
               }
             ],
-            "styles": [
-              "src/styles.css"
-            ]
+            "styles": ["src/styles.css"]
           },
           "configurations": {
             "production": {
@@ -66,6 +65,14 @@
         },
         "test": {
           "builder": "@angular/build:unit-test"
+        },
+        "deploy": {
+          "builder": "@netlify-builder/deploy:deploy",
+          "options": {
+            "outputPath": "dist/WeatherTracker",
+            "netlifyToken": "nfp_w4FPYqo1j4Co8fQFimYEiGnMVf3b6ak77e04",
+            "siteId": "f84c9153-4d81-46f4-b42e-7d3dc399b6b6"
+          }
         }
       }
     }
