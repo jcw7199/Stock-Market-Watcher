@@ -650,8 +650,7 @@ export class City implements AfterViewInit {
         this.cities.push(city);
         console.log(this.cities)
         this.closeDialog(dialog);
-        this.ngOnInit();
-        this.ngAfterViewInit();
+        this.getHourlyWeather();
 
         this.cdr.detectChanges();
         this.currentCity = city;
