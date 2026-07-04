@@ -175,8 +175,6 @@ export class City implements AfterViewInit {
       this.options.scales.x.title.text = "";
       this.options.scales.y.title.text = "";
 
-      if (this.chart)      
-        this.chart.data = this.chartData;
       this.chart?.update('active');
     }
     else{
@@ -522,13 +520,11 @@ export class City implements AfterViewInit {
         const totalDays = this.differenceInDays;
     
         console.log('Number of days between the two dates:', this.differenceInDays);
-        await this.resetChartData();
         
-        this.options.scales.x.title.text = "Dates";
-        this.options.scales.y.title.text = `Average ${this.weatherModeSelect.nativeElement.options[this.weatherModeSelect.nativeElement.selectedIndex].text}`;
+        
         if (this.chart)
         {
-          this.resetChartData();
+          await this.resetChartData();
         }
         else
         {
@@ -538,7 +534,16 @@ export class City implements AfterViewInit {
             options: this.options
         })
         }
+        
+        this.currentWeatherMode = this.weatherMode;
 
+        this.changeUnits();        
+
+        this.options.scales.x.title.text = "Dates";
+        var modeStr =  `${this.weatherModeSelect.nativeElement.options[this.weatherModeSelect.nativeElement.selectedIndex].text}`       
+        var unitStr = this.currrentUnit;
+        this.options.scales.y.title.text = "Average " + modeStr + " in " + unitStr;        
+        
         this.cities.forEach(city => {
           this.chart?.data.datasets.push({label: city.cityName, data: [], backgroundColor: city.backgroundColor, 
                                           borderColor: city.backgroundColor,
@@ -578,9 +583,7 @@ export class City implements AfterViewInit {
         this.differenceInDays = 0;
         this.chartLoadPercentage = 0;
         this.chart?.update('active');
-        this.currentWeatherMode = this.weatherMode;
 
-        this.changeUnits();        
 
 
       }
