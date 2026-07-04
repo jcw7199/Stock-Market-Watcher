@@ -22,6 +22,8 @@ Chart.register(...registerables)
 
 
 export class City implements AfterViewInit {
+
+  //element refs
   @ViewChild('myChart', { static: false }) myChart!: ElementRef;
   @ViewChild('unitSelect', { static: false }) unitSelect!: ElementRef;
   @ViewChild('chartTypeSelect', { static: false }) chartType!: ElementRef;
@@ -33,8 +35,10 @@ export class City implements AfterViewInit {
   @ViewChild('changeCityDialog', { static: false }) changeCityDialog!: ElementRef;
   @ViewChild('', {static: false}) cityValidator!: ElementRef;
 
-  private service = inject(CityWeatherService);
+  //injected services
+  private weatherService = inject(CityWeatherService);
   private activatedRoute = inject(ActivatedRoute);
+  private cdr = inject(ChangeDetectorRef);
 
   public cityName: string | null = "";
   public currentCity!: MyCity;
@@ -43,7 +47,6 @@ export class City implements AfterViewInit {
   public defaultDate = "";
   public hideError = "true";
   private weatherMode: string = "temperature_2m";
-  private currentWeatherMode: string = this.weatherMode;
 
   public unit: string = "";
   public unitsList: any[] = [];
@@ -54,12 +57,12 @@ export class City implements AfterViewInit {
     windSpeed: "kmh"
   };
 
-  private cdr = inject(ChangeDetectorRef);
   public differenceInDays: number = 0;
   public chartLoadPercentage: number = 0;
   public isChartLoading = false;
+
+  //chart variables
   private chart: Chart | null = null; 
-  private chartData!: ChartData;
   private options = {
       scales: {
           y: {
@@ -109,18 +112,22 @@ export class City implements AfterViewInit {
 
   ngOnInit(){
     console.log(this.currentCity)
-    this.cityName = this.activatedRoute.snapshot.paramMap.get('name');
-    this.activatedRoute.queryParams.subscribe((params) => {
-    })
     
+    //get city name
+    this.cityName = this.activatedRoute.snapshot.paramMap.get('name');
+    
+    //initialize currentCity and cities list
     if(this.cities.length == 0)
     {
       this.currentCity = history.state?.['city'];
       this.currentCity.backgroundColor = `rgb(${Math.random() * 255},${Math.random() * 255},${Math.random() * 255})`;
       this.cities.push(this.currentCity);
     }
+
+    //initialize units
     this.changeUnits();
     
+    //default to today's date.
     var date = new Date();
     date.setHours(0);
     this.defaultDate = date.toISOString().split('T')[0];
@@ -128,6 +135,7 @@ export class City implements AfterViewInit {
   
   }
 
+  //set date picker and generate initial chart using today's hourly weather.
   ngAfterViewInit(){
     console.log("After View INIT", this.defaultDate)
     this.startDatePicker.nativeElement.value = this.defaultDate;
@@ -137,20 +145,26 @@ export class City implements AfterViewInit {
   }
 
 
+  //change chart from bar chart, to line chart, etc.
   async changeChartType(){
 
     if (this.chart)
     {
+      //get chart config to change chart type
       var config: any = this.chart.config;
       config.type = this.chartType.nativeElement.value;      
       this.chart.update('active');
     }
   }
   
+  //change the color cooresponding to a given city on the chart.
   changeCityColor(city: MyCity, color: any)
   {
-    //city.backgroundColor = color.value;
-    console.log("datasets: ", this.chart?.data.datasets)
+    //update city color
+    city.backgroundColor = color.value;
+    
+    //loop through each dataset, if it matches the given city, update its color.
+    //uses the parsing option in chartjs to hold a unique id for each dataset.
     this.chart?.data.datasets.forEach(element => {
       var el: any = element.parsing?.valueOf();
       console.log(el)
@@ -165,26 +179,31 @@ export class City implements AfterViewInit {
     this.chart?.update('active')
     this.cdr.detectChanges();
   }
+
+  //remove all chart data
   async resetChartData()
   {
-    if(this.chartData)
+    if(this.chart)
     {
-      this.chartData.labels = [];
-      this.chartData.datasets = []
+      //reset labels and datasets
+      this.chart.data.labels = [];
+      this.chart.data.datasets = []
 
       this.options.scales.x.title.text = "";
       this.options.scales.y.title.text = "";
 
       this.chart?.update('active');
+      console.log("Reset done")
     }
     else{
-      console.log("No")
+      console.log("No chart to reset")
     }
   }
 
+  //converts the units based on the current weather mode.
   async convertUnit(){
     
-    switch(this.currentWeatherMode)
+    switch(this.weatherMode)
     {
       case 'temperature_2m':
         await this.convertTemperatureUnit();
@@ -207,11 +226,13 @@ export class City implements AfterViewInit {
 
   }
   
+  //unit conversions for temperature
   async convertTemperatureUnit(){
-    console.log(this.unitSelect.nativeElement.value)
+
     var arr: any = [];
     if (this.unitSelect.nativeElement.value == "celsius")
     {
+      //convert each element from celsius to fahrenheit
       this.chart?.data.datasets.forEach( (dataset) => {
         dataset.data.map((element: any) => {
           arr.push((element - 32) / (9/5));
@@ -226,6 +247,7 @@ export class City implements AfterViewInit {
     }
     else
     {
+      //convert each element from fahrenheit to celsius
       this.chart?.data.datasets.forEach( (dataset) => {
         dataset.data.map((element: any) => {
           arr.push(element * (9/5) + 32);
@@ -237,11 +259,12 @@ export class City implements AfterViewInit {
       });
     }
     
+    //update current units
     this.currentUnits.temperature = this.unitSelect.nativeElement.value
-    console.log(this.chart?.data.datasets[0].data)
     this.chart?.update('active');
   }
 
+  //unit conversions for precipitation
   async convertPrecipitationUnit(){
   
     var arr: any = [];
@@ -272,15 +295,19 @@ export class City implements AfterViewInit {
         arr = [];
       });
     }
+
+    //update current units
     this.currentUnits.precipitation = this.unitSelect.nativeElement.value
 
     this.chart?.update('active');
 
   }
   
+  //unit conversions for wind speed
   async convertWindSpeedUnit(){
     var arr: any = [];
     
+    //convert each element from the current unit to the new one selected
     this.chart?.data.datasets.forEach(dataset => {
       dataset.data.forEach((element: any) => {
         console.log("Wind: ", element)
@@ -365,6 +392,7 @@ export class City implements AfterViewInit {
       arr = [];
     });
     
+    //update current units
     this.currentUnits.windSpeed = this.unitSelect.nativeElement.value
 
     this.chart?.update('active');
@@ -373,13 +401,13 @@ export class City implements AfterViewInit {
   }
 
 
-
+  //make sure start date is before end date and report custom validity otherwise
   async checkDates() {
     if(this.endDatePicker.nativeElement.value < this.startDatePicker.nativeElement.value)
     {
       var val = this.endDatePicker.nativeElement.value;
 
-      this.endDatePickerValidator.nativeElement.setCustomValidity('End date should be greater than start date');
+      this.endDatePickerValidator.nativeElement.setCustomValidity('End date should be after start date');
       this.endDatePickerValidator.nativeElement.reportValidity();
       console.log(val);
       this.endDatePicker.nativeElement.value = val;
@@ -387,16 +415,15 @@ export class City implements AfterViewInit {
     
   }
 
-  
-
+  //update weather mode 
   async changeWeatherMode(){
     this.weatherMode = this.weatherModeSelect.nativeElement.value;
-
     this.cdr.detectChanges();
   }
 
+  //update units for current weather mode
   async changeUnits(){
-    switch(this.currentWeatherMode)
+    switch(this.weatherMode)
     {
       case 'temperature_2m':
         this.unitsList = [{label: "Celsius", value: "celsius"}, {label: "Fahrenheit", value: "fahrenheit"}]
@@ -420,26 +447,35 @@ export class City implements AfterViewInit {
     {
       this.currrentUnit = this.unitsList[0].value;
 
-    }
-    
+    } 
     this.cdr.detectChanges();
-
   }
 
+  //get the hourly weather of a given day
   async getHourlyWeather(){
 
-    console.log("START: ", this.startDatePicker.nativeElement.value)
+    //reset chart data
     this.resetChartData();
+    
+    //for each city, get the weather for the given day
     for (var i = 0; i < this.cities.length; i++){
-      var weatherData = this.service.getHourlyWeather(this.cities[i], 
+
+      //get data from weather service
+      var weatherData = this.weatherService.getHourlyWeather(this.cities[i], 
                                                     this.startDatePicker.nativeElement.value, 
                                                     this.weatherMode, this.currentUnits);
 
       const data: any = await firstValueFrom(await weatherData);
-      
+      console.log("Back from service")
+
+
+      //update units
+      this.changeUnits();
+
+
       //define labels for data
       var xAxisLabel = new Date(data["hourly"]["time"][1]).toDateString();
-      this.options.scales.x.title.text = "Time of the day for " + xAxisLabel;
+      this.options.scales.x.title.text = "Hours of day for " + xAxisLabel;
 
       var modeStr =  `${this.weatherModeSelect.nativeElement.options[this.weatherModeSelect.nativeElement.selectedIndex].text}`       
       var unitStr = `${this.unitSelect.nativeElement.options[this.unitSelect.nativeElement.selectedIndex].text}`;
@@ -447,9 +483,9 @@ export class City implements AfterViewInit {
 
       if(this.chart)
       {
+      
         this.chart.data.labels = data["hourly"]["time"].map((time: string) => time.split('T')[1]);
-        
-        
+        //create a push a dataset to the chart based on the current city
         this.chart.data.datasets.push({
           label: this.cities[i].cityName, 
           data: data["hourly"][this.weatherMode], 
@@ -468,7 +504,9 @@ export class City implements AfterViewInit {
       else
       {
         console.log("New chart for ", this.cities[i]);
-        this.chartData = {
+
+        //create chart data for first city
+        var chartData: ChartData = {
           labels: data["hourly"]["time"].map((time: string) => time.split('T')[1]),
           datasets: [{
               label: `${this.cities[i].cityName}`,
@@ -484,44 +522,52 @@ export class City implements AfterViewInit {
               }
           }]
         }
+
+        //generate chart and add data from first city
         this.chart = new Chart(this.myChart.nativeElement, {
           type: this.chartType.nativeElement.value,
-          data: this.chartData,
+          data: chartData,
           options: this.options
         })
-      }   
+      }
+
+      //wait 0.5 seconds between api calls, one call per city.
       await new Promise(r => setTimeout(r, 500));   
     }
-   
-    
 
-    this.currentWeatherMode = this.weatherMode;
-    this.changeUnits();
+    
+    //final chart update
+    this.chart?.update('active');
+
   }
 
+  //gets the average weather per day over a given date range
   async getAverageWeatherPerDay(){
+
+    //start and end date
     var start: Date = new Date(this.startDatePicker.nativeElement.value + "T12:00:00");
     var end: Date = new Date(this.endDatePicker.nativeElement.value + "T12:00:00");
-    var labels: string[] = [];
 
+    //disable buttons and inputs while the chart is being generated
     this.isChartLoading = true;
+
+
     if(this.startDatePicker.nativeElement.value && this.endDatePicker.nativeElement.value)
     {
       if(start.toISOString() <= end.toISOString())
       {
+        //calculate the difference in days
         const date1: Date = start; 
         const date2: Date = end;
-
         const differenceInMs: number = Math.abs(date2.getTime() - date1.getTime());
-
         const millisecondsInDay: number = 1000 * 60 * 60 * 24;
-
+        
         this.differenceInDays = Math.floor(differenceInMs / millisecondsInDay);
         const totalDays = this.differenceInDays;
     
         console.log('Number of days between the two dates:', this.differenceInDays);
         
-        
+        //reset chart or generatet blank chart
         if (this.chart)
         {
           await this.resetChartData();
@@ -535,15 +581,16 @@ export class City implements AfterViewInit {
         })
         }
         
-        this.currentWeatherMode = this.weatherMode;
+        //update units
+        this.changeUnits();
 
-        this.changeUnits();        
-
+        //add labels
         this.options.scales.x.title.text = "Dates";
         var modeStr =  `${this.weatherModeSelect.nativeElement.options[this.weatherModeSelect.nativeElement.selectedIndex].text}`       
         var unitStr = this.currrentUnit;
         this.options.scales.y.title.text = "Average " + modeStr + " in " + unitStr;        
         
+        //generate empty dataset for each city
         this.cities.forEach(city => {
           this.chart?.data.datasets.push({label: city.cityName, data: [], backgroundColor: city.backgroundColor, 
                                           borderColor: city.backgroundColor,
@@ -552,40 +599,47 @@ export class City implements AfterViewInit {
                                           parsing: {id: city.cityID}})
         });
 
-        var city_observables: any[] = [];
+        //loop from start date to end
         while(start <= end)
         {
           for (var i = 0; i < this.cities.length; i++)
           {
-            var tempData = this.service.getHourlyWeather(this.cities[i], start.toISOString().split('T')[0], 
+            //get hourly weather for current city on current day
+            var tempData = this.weatherService.getHourlyWeather(this.cities[i], start.toISOString().split('T')[0], 
                                                        this.weatherMode, this.currentUnits);
             
             const cityData: any = await firstValueFrom(await tempData);
             
+            //find the average of the hourly weather
             var avg = cityData["hourly"][this.weatherMode].reduce((acc: number, current: number) => acc += current) / 24;
-              
+            
+            //add to city's dataset.
             if (this.chart?.data.datasets[i])
             {
               this.chart?.data.datasets[i].data.push(avg);
             }
             this.chart?.update('active');
           }
-          
-          await new Promise(r => setTimeout(r, 500));   
-          
+  
+          //add label
           this.chart?.data.labels?.push(start.toISOString().split('T')[0])
+          
+          //increment start date for loop
           start.setDate(start.getDate() + 1);
-        
+
+          //calculate chart loading percentage
           this.differenceInDays--;
           this.chartLoadPercentage = Math.round(((totalDays - this.differenceInDays) / totalDays) * 100);
           this.cdr.detectChanges();
+                    
+          //wait 0.5 seconds between api calls
+          await new Promise(r => setTimeout(r, 500)); 
         }
+
+        //update chart
         this.differenceInDays = 0;
         this.chartLoadPercentage = 0;
         this.chart?.update('active');
-
-
-
       }
       else
       {
@@ -595,6 +649,7 @@ export class City implements AfterViewInit {
     }
     else
     {
+      //report custom validity if start or end date is null.
       if(!this.startDatePicker.nativeElement.value)
       {
         this.startDatePickerValidator.nativeElement.setCustomValidity("Please pick a start date first");
@@ -607,26 +662,32 @@ export class City implements AfterViewInit {
         this.endDatePickerValidator.nativeElement.reportValidity();
       }
     }
+
+    
+
+    //re-enable inputs
     this.isChartLoading = false;
     this.cdr.detectChanges();
 
   }
 
+  //show a given dialog
   async showDialog(dialog: any){
     console.log("show: ", dialog)
     dialog.showModal();
   }
 
+  //close a given dialog
   async closeDialog(dialog: any){
     console.log("close dialog")
     dialog.close();
   }
 
+  //check if a city has already been added
   async checkCity(city: MyCity)
   {
     var cityFound: boolean = false;
     this.cities.forEach((element: MyCity) => {
-      console.log("CHEVKING", element, " vs ", city)
       if (element.cityStr == city.cityStr)
       {
         cityFound = true;        
@@ -636,31 +697,37 @@ export class City implements AfterViewInit {
     return cityFound;
   }
 
+  //change the current city
   async changeCity(city: MyCity, dialog: any)
   {
+    city.backgroundColor = `rgb(${Math.random() * 255},${Math.random() * 255},${Math.random() * 255})`
     this.currentCity = city;
     this.cities = [];
     this.cities.push(this.currentCity);
     await this.closeDialog(dialog);
-    this.ngOnInit();
-    this.ngAfterViewInit();
 
+    //get the weather for the new city
+    this.getHourlyWeather();
     this.cdr.detectChanges();
     console.log("Change city: ", this.currentCity)
   }
+
+  //add city to list of cities
   async addCity(city: MyCity, dialog: any)
   {    
-    console.log("ADD CITY: ", city)
     
     var cityFound: boolean = false;
     
     if (city)
     {
       cityFound = await this.checkCity(city)
+      //verify city chosen is not already in the list
       if (cityFound == false)
       {
-        console.log("Check", );
+        //generate a random color for the city
         city.backgroundColor = `rgb(${Math.random() * 255},${Math.random() * 255},${Math.random() * 255})`
+        
+        //add city to list
         this.cities.push(city);
         console.log(this.cities)
         this.closeDialog(dialog);
@@ -672,6 +739,7 @@ export class City implements AfterViewInit {
       }
       else
       {
+        //alert user of duplicate city choice
         dialog.close();
         Swal.fire({
           title: "Error!",
@@ -684,8 +752,11 @@ export class City implements AfterViewInit {
       }
     }  
   }
+
+  //remove a city from list of cities
   async removeCity(cityToRemove: MyCity)
   {
+    //remove city from list
     for (var i = 0; i < this.cities.length; i++)
     {
       if (this.cities[i].cityID == cityToRemove.cityID)
@@ -695,6 +766,7 @@ export class City implements AfterViewInit {
       }
     }
 
+    //remove city dataset from chart datasets
     if (this.chart?.data.datasets)
     {
       for (var i = 0; i < this.chart?.data.datasets.length; i++)

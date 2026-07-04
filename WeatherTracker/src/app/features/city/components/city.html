@@ -28,7 +28,7 @@
     <h5> View Temperature Trends.</h5>
     
     <label>Weather Variable: </label>
-    <select #weatherModeSelect (change)="changeWeatherMode()" [disabled]="isChartLoading" (change)="changeUnits()">
+    <select #weatherModeSelect (change)="changeWeatherMode()" [disabled]="isChartLoading">
         <option value="temperature_2m">Temperature</option>
         <option value="rain">Rainfall</option>
         <option value="wind_speed_10m">Wind Speed</option>
@@ -82,7 +82,7 @@
         <button style="background: none; border: none;" (click)="closeDialog(changeCityDialog)"> X </button>
     </div>
 
-    <app-home title="Change City" titleSize="5" (callback)="changeCity($event, changeCityDialog)"></app-home>
+    <app-home title="Change City" titleSize="5" (cityListItemCallback)="changeCity($event, changeCityDialog)"></app-home>
 </dialog>
 
 <dialog #addCityDialog>
@@ -90,13 +90,14 @@
         <button style="background: none; border: none;" (click)="closeDialog(addCityDialog)"> X </button>
     </div>
 
-    <app-home title="Add City" titleSize="5" (callback)="addCity($event, addCityDialog)" hideError="{{hideError}}"></app-home>
+    <app-home title="Add City" titleSize="5" (cityListItemCallback)="addCity($event, addCityDialog)" hideError="{{hideError}}"></app-home>
 </dialog>
 
 <dialog #changeColorDialog>
     <div style="text-align: right;">
         <button style="background: none; border: none;" (click)="closeDialog(changeColorDialog)"> X </button>
     </div>
+    <h2 style="text-align: center;">Color Menu</h2>
     @for (city of cities; track city.cityStr)
     {
 

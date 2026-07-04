@@ -18,30 +18,39 @@ import {v4 as uuidv4} from 'uuid';
 
 
 export class Home {
-   public cityInput: string = "";
+   //element refs
    @ViewChild('pageSizeSelect', { static: false }) pageSizeSelect!: ElementRef;
    @ViewChild('pageNumberInput', { static: false }) pageNumberInput!: ElementRef;
    @ViewChild('cityListItem', { static: false }) cityListItem!: ElementRef<HTMLInputElement>;
 
-   private allCities: MyCity[] = [];
-   public cities: MyCity[] = [];
-   private service = inject(CityWeatherService);      
-   private pageSize: number = 10;
+   //injected services
+   private citySearchService = inject(CityWeatherService);      
    private cdr = inject(ChangeDetectorRef);
-   private totalPages: number = 1;
 
+   //input properties
    public title = input<string>("Weather Tracker");
    public titleSize = input<string>("10");
    public hideError = input<string>("true"); 
-   public callback = output<MyCity>(); 
+
+   //output properties
+   public cityListItemCallback = output<MyCity>(); 
+
+   private allCities: MyCity[] = [];
+   public cities: MyCity[] = [];
+   private pageSize: number = 10;
+   private totalPages: number = 1;
+   public cityInput: string = "";
+   public prevButtonDisabled = true;
+   public nextButtonDisabled = true;
+   public changePageButtonDisabled = true;
+   
 
    //grab the first 10 results, max number of results from api is 100.
    public searchResultStartIndex = 0;
    public searchResultEndIndex = this.pageSize;
-   public prevButtonDisabled = true;
-   public nextButtonDisabled = true;
-   public changePageButtonDisabled = true;
+   
 
+   //updates list of cities behind the live city search
    updateSearch(value: string) {
       console.log("searching from: "  + " to " + this.searchResultEndIndex);
       
@@ -57,7 +66,7 @@ export class Home {
       }
 
       // grab list of cities that match the given term using api
-      var data = this.service.getCities(value);
+      var data = this.citySearchService.getCities(value);
 
 
       data.subscribe((resp: any) => {
@@ -149,9 +158,11 @@ export class Home {
       
    }
 
+   //get the search results from the previous page
    getPreviousSearchResults(){
 
       // if the start index minus the page size is greater than zero, go back a page.
+      // otherwise go back to page 1
       if (this.searchResultStartIndex - this.pageSize >= 0){
          this.searchResultStartIndex -= this.pageSize;
          this.searchResultEndIndex -= this.pageSize;
@@ -178,9 +189,11 @@ export class Home {
       }
    }
 
+   //get the search results from the next page
    getNextSearchResults(){
 
       // if the start index + the page size is still less than the length of all the cities, go to the next page.
+      // Else go to last page.
       if (this.searchResultStartIndex + this.pageSize <= this.allCities.length){
          this.searchResultStartIndex += this.pageSize;
          this.searchResultEndIndex += this.pageSize;
@@ -211,6 +224,7 @@ export class Home {
       }
    }
 
+   //change the page size
    changePageSize(){
 
       this.pageSize = parseInt(this.pageSizeSelect.nativeElement.value);
@@ -218,7 +232,8 @@ export class Home {
       this.updateSearch(this.cityInput);      
    }
 
-   changePage() {
+   //go to a page
+   goToPage() {
       var pageNum = this.pageNumberInput.nativeElement.value;
       this.totalPages = Math.ceil(this.allCities.length / this.pageSize)
       
@@ -226,6 +241,7 @@ export class Home {
 
       if (this.totalPages > 1)
       {
+         //go to page 1 if page num is less than 1
          if (pageNum <= 1)
          {
             this.searchResultStartIndex = 0;
@@ -233,10 +249,13 @@ export class Home {
          }
          else
          {
+            //if pageNum is greater than total pages, got to last page.
             if (pageNum > this.totalPages)
             {
                pageNum = this.totalPages;
             }
+
+            //Set start and end indices so that they are on the right page.
             this.searchResultEndIndex = this.pageSize * pageNum;
             this.searchResultStartIndex = this.searchResultEndIndex - this.pageSize;
          }
@@ -245,9 +264,11 @@ export class Home {
       }
    }
 
+   //Output property callback for list of cities. 
+   //Triggered when a city is clicked, emits city object.
    public myCallback(city: MyCity){
       console.log("Emitting: " , city);
-      this.callback.emit(city);
+      this.cityListItemCallback.emit(city);
       return city;  
    }
 }

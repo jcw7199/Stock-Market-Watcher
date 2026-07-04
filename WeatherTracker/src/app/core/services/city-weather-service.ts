@@ -11,12 +11,7 @@ import { formatDate } from '@angular/common';
 export class CityWeatherService{
     
     private http = inject(HttpClient);
-    public getWeather(){
-
-        // replace the "demo" apikey below with your own key from https://www.alphavantage.co/support/#api-key
-        
-                
-    }   
+   
     private RESULT_SIZE: number = 100;
 
     public getCities(city: string): Observable<Object>{
@@ -34,16 +29,20 @@ export class CityWeatherService{
     {
         console.log(date)
 
+        //url for days after today
         var forecastUrl = `https://api.open-meteo.com/v1/forecast?latitude=${city.cityLatitude}&longitude=${city.cityLongitude}&hourly=${mode}&timezone=auto&start_date=${date}&end_date=${date}&temperature_unit=${units.temperature}&wind_speed_unit=${units.windSpeed}&precipitation_unit=${units.precipitation}`;
 
+        //url for days before today
         var archiveUrl = `https://archive-api.open-meteo.com/v1/archive?latitude=${city.cityLatitude}&longitude=${city.cityLongitude}&hourly=${mode}&timezone=auto&start_date=${date}&end_date=${date}&temperature_unit=${units.temperature}&wind_speed_unit=${units.windSpeed}&precipitation_unit=${units.precipitation}`;
-        var data: Observable<Object>;
         
+        var data: Observable<Object>;
         var currentDate: any = new Date(); // "YYYY-MM-DD"
         currentDate.setHours(0);
         currentDate = currentDate.toISOString().split('T')[0];
           
         console.log("Archive url?  ", date < currentDate, " Selected: ", date, " Current: ", currentDate)
+
+        //use forecast url if date is after today, archive url otherwise
         if (date < currentDate)
         {
             data = this.http.get(archiveUrl);
@@ -53,6 +52,7 @@ export class CityWeatherService{
             data = this.http.get(forecastUrl);
         }
 
+        
         return data;
     }
 
