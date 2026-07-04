@@ -158,6 +158,8 @@ export class City implements AfterViewInit {
       {
         element.backgroundColor = color.value;
         element.borderColor = color.value;
+        element.hoverBorderColor = color.value,
+        element.hoverBackgroundColor = color.value;
       }
     });
     this.chart?.update('active')
@@ -455,6 +457,8 @@ export class City implements AfterViewInit {
           data: data["hourly"][this.weatherMode], 
           backgroundColor: this.cities[i].backgroundColor,
           borderColor: this.cities[i].backgroundColor,
+          hoverBorderColor: this.cities[i].backgroundColor,
+          hoverBackgroundColor: this.cities[i].backgroundColor,
           parsing:
           {
             id: this.cities[i].cityID
@@ -473,6 +477,9 @@ export class City implements AfterViewInit {
               data: data["hourly"][this.weatherMode],
               backgroundColor: this.cities[i].backgroundColor,
               borderColor: this.cities[i].backgroundColor,
+              hoverBorderColor: this.cities[i].backgroundColor,
+              hoverBackgroundColor: this.cities[i].backgroundColor,
+            
               parsing:
               {
                 id: this.cities[i].cityID
@@ -533,7 +540,11 @@ export class City implements AfterViewInit {
         }
 
         this.cities.forEach(city => {
-          this.chart?.data.datasets.push({label: city.cityName, data: [], backgroundColor: city.backgroundColor, borderColor: city.backgroundColor, parsing: {id: city.cityID}})
+          this.chart?.data.datasets.push({label: city.cityName, data: [], backgroundColor: city.backgroundColor, 
+                                          borderColor: city.backgroundColor,
+                                          hoverBorderColor: city.backgroundColor,
+                                          hoverBackgroundColor: city.backgroundColor,
+                                          parsing: {id: city.cityID}})
         });
 
         var city_observables: any[] = [];
