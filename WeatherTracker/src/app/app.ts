@@ -6,7 +6,16 @@ import { City } from './features/city/components/city';
 @Component({
   selector: 'app-root',
   imports: [RouterOutlet, RouterLink, Home, City],
-  template: `<router-outlet />`,
+  template: `<div id="content">
+              <router-outlet /> 
+              <br>
+              <div id="footer">
+                <a href="https://jordancw.pythonanywhere.com">
+                  <h2>Back to Portfolio</h2>
+                </a>
+              </div>
+            </div>
+            `,
   styleUrl: './app.css'
 })
 
